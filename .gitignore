@@ -13,3 +13,7 @@
 .DS_Store
 Thumbs.db
 *.tmp
+
+# Published APK (explicit exception for direct download)
+!releases/
+!releases/ElvenPrincess.apk
