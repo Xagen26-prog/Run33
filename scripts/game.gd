@@ -23,8 +23,6 @@ func _process(_delta: float) -> void:
 		_restart()
 	elif Input.is_action_just_pressed("back"):
 		_go_menu()
-	elif player != null and player.finished and Input.is_action_just_pressed("jump"):
-		_restart()
 
 
 func _on_player_won() -> void:

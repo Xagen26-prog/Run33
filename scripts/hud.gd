@@ -38,6 +38,7 @@ var elapsed := 0.0
 var victory := false
 var _pressed_restart := false
 var _pressed_menu := false
+var _action_sent := false
 var _mouse := Vector2(-1000.0, -1000.0)
 var _restart_rect := Rect2(430.0, 505.0, 200.0, 56.0)
 var _menu_rect := Rect2(650.0, 505.0, 200.0, 56.0)
@@ -301,16 +302,34 @@ func _on_respawned() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not victory:
+	if not victory or _action_sent:
 		return
-	if event is InputEventMouseButton:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			_victory_tap(st.position)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		# Emulated mouse events come from touches that are handled above.
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			if _restart_rect.has_point(mb.position):
-				_emit_restart()
-			elif _menu_rect.has_point(mb.position):
-				_emit_menu()
-	get_viewport().set_input_as_handled()
+			_victory_tap(mb.position)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("jump"):
+		_action_sent = true
+		_emit_restart()
+		get_viewport().set_input_as_handled()
+
+
+func _victory_tap(pos: Vector2) -> void:
+	if _restart_rect.has_point(pos):
+		_action_sent = true
+		_emit_restart()
+	elif _menu_rect.has_point(pos):
+		_action_sent = true
+		_emit_menu()
 
 
 func _emit_restart() -> void:

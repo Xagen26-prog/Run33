@@ -24,9 +24,14 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _starting:
 		return
-	if event.is_action_pressed("jump"):
-		_start_game()
-	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+	if event is InputEventScreenTouch:
+		if (event as InputEventScreenTouch).pressed:
+			_start_game()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			_start_game()
+	elif event.is_action_pressed("jump"):
 		_start_game()
 
 

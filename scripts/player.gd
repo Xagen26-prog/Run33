@@ -64,6 +64,12 @@ var _dust: CPUParticles2D
 var _magic: CPUParticles2D
 var _light: PointLight2D
 
+# Direct input tracking (touch, mouse, keyboard) so taps work on Android
+# without depending on mouse emulation or frame timing.
+var _touches: Dictionary = {}
+var _mouse_held := false
+var _key_held := false
+
 
 func _ready() -> void:
 	collision_layer = PLAYER_LAYER
@@ -152,6 +158,47 @@ func _setup_light() -> void:
 	add_child(_light)
 
 
+# ---------------------------------------------------------------- input
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			_touches[st.index] = true
+			_queue_jump_press()
+		else:
+			_touches.erase(st.index)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		# Emulated mouse events come from touches that we already handle above.
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if mb.pressed:
+			_mouse_held = true
+			_queue_jump_press()
+		else:
+			_mouse_held = false
+	elif event.is_action_pressed("jump"):
+		_key_held = true
+		_queue_jump_press()
+	elif event.is_action_released("jump"):
+		_key_held = false
+
+
+func _queue_jump_press() -> void:
+	if initialized and state != State.DEAD and state != State.WIN:
+		jump_buffer = JUMP_BUFFER_TIME
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_touches.clear()
+		_mouse_held = false
+		_key_held = false
+
+
 # ---------------------------------------------------------------- main loop
 
 func _physics_process(delta: float) -> void:
@@ -177,14 +224,10 @@ func _physics_process(delta: float) -> void:
 		_update_visual()
 		return
 
-	var jump_pressed := Input.is_action_just_pressed("jump")
-	var jump_held := Input.is_action_pressed("jump")
+	var jump_held := _mouse_held or _key_held or not _touches.is_empty()
 	var on_floor_now := is_on_floor()
 	var wall_normal := get_wall_normal()
 	var touching_wall := (not on_floor_now) and is_on_wall() and absf(wall_normal.x) > 0.5
-
-	if jump_pressed:
-		jump_buffer = JUMP_BUFFER_TIME
 
 	# Coyote time, glide energy recharge.
 	if on_floor_now:
