@@ -49,7 +49,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_pressed_time = maxf(0.0, _pressed_time - delta)
-	queue_redraw()
+	if Fx.near_view(self, 300.0):
+		queue_redraw()
 
 
 func _on_body_entered(body: Node2D) -> void:

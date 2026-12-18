@@ -62,7 +62,8 @@ func _update_blade() -> void:
 	_blade_pos = Vector2(sin(ang) * arm_length, cos(ang) * arm_length)
 	if _blade_shape != null:
 		_blade_shape.position = _blade_pos
-	queue_redraw()
+	if Fx.near_view(self, 300.0):
+		queue_redraw()
 
 
 func _on_body_entered(body: Node2D) -> void:

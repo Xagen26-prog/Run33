@@ -45,6 +45,7 @@ var _menu_rect := Rect2(650.0, 505.0, 200.0, 56.0)
 var _victory_t := 0.0
 var _hint_alpha := 0.0
 var _hint_text := ""
+var _last_key := ""
 
 
 func setup(player_: Player, world_: LevelBuilder, post_fx_: CanvasLayer) -> void:
@@ -84,7 +85,19 @@ func _process(delta: float) -> void:
 	_pressed_menu = false
 
 	_mouse = get_global_mouse_position()
-	queue_redraw()
+	# Redraw only when something visible changed (timer tenths, progress
+	# step, hint fade, victory animation, hover). Saves CPU on phones.
+	var hover := 0
+	if victory:
+		hover = (1 if _restart_rect.has_point(_mouse) else 0) + (2 if _menu_rect.has_point(_mouse) else 0)
+	var key := "%d|%d|%d|%d|%d|%d|%s|%d|%d|%s" % [
+		int(elapsed * 10.0), player.coins, player.stones, player.deaths,
+		int(player.global_position.x / 16.0), int(_hint_alpha * 32.0),
+		_hint_text, int(_victory_t * 30.0), hover, str(victory)
+	]
+	if key != _last_key:
+		_last_key = key
+		queue_redraw()
 
 
 func _fmt_time(t: float) -> String:

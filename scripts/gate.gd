@@ -62,7 +62,8 @@ func _physics_process(delta: float) -> void:
 				close()
 	else:
 		_open_amount = maxf(0.0, _open_amount - delta * 3.5)
-	queue_redraw()
+	if Fx.near_view(self, 300.0):
+		queue_redraw()
 
 
 func _draw() -> void:

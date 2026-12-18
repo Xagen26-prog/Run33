@@ -37,7 +37,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	global_position = origin + Vector2(0.0, sin(_t * speed + phase) * amplitude)
-	queue_redraw()
+	if Fx.near_view(self, 300.0):
+		queue_redraw()
 
 
 func _draw() -> void:

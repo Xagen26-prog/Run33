@@ -115,7 +115,8 @@ func _physics_process(delta: float) -> void:
 			visible = false
 			queue_redraw()
 			return
-	queue_redraw()
+	if Fx.near_view(self, 300.0):
+		queue_redraw()
 
 
 func _draw() -> void:

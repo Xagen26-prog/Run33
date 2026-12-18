@@ -4,11 +4,11 @@ extends CanvasLayer
 ##   1) night sky, moon and distant mountains
 ##   2) far hall with arched stained-glass windows and banners
 ##   3) mid colonnade with tall windows, banners and chandeliers
-## plus additive volumetric god rays from the shader.
-
-const GOD_RAYS_SHADER := preload("res://shaders/god_rays.gdshader")
+## plus baked additive god rays.
 
 var _layers: Array = []
+var _rays: TextureRect
+var _rays_t := 0.0
 
 
 class SkyLayer extends Node2D:
@@ -324,29 +324,79 @@ class MidHallLayer extends Node2D:
 
 func _ready() -> void:
 	layer = -8
-	var sky := SkyLayer.new()
+	_build_rays()
+	_install_layers.call_deferred()
+
+
+func _install_layers() -> void:
+	# Each static layer is drawn once into textures, then shown as textured
+	# quads. This removes thousands of draw commands per frame.
+	var sky := await LayerBaker.bake(self, func() -> Node2D: return SkyLayer.new(), Rect2(-500.0, -420.0, 2800.0, 1600.0), 0.5)
 	add_child(sky)
 	_layers.append([sky, 0.04, 0.05])
-	var far := FarHallLayer.new()
+	var far := await LayerBaker.bake(self, func() -> Node2D: return FarHallLayer.new(), Rect2(-300.0, -260.0, 4900.0, 1280.0), 0.5)
 	add_child(far)
 	_layers.append([far, 0.22, 0.16])
-	var mid := MidHallLayer.new()
+	var mid := await LayerBaker.bake(self, func() -> Node2D: return MidHallLayer.new(), Rect2(-200.0, -320.0, 7400.0, 1340.0), 0.65)
 	add_child(mid)
 	_layers.append([mid, 0.48, 0.34])
 
-	# additive god rays from the windows
-	var rays := ColorRect.new()
+
+func _ray_noise(x: float, y: float) -> float:
+	# Cheap smooth pseudo-noise, replaces the per-pixel shader noise.
+	return 0.5 + 0.25 * (sin(x * 12.7 + y * 5.3) + sin(x * 4.1 - y * 9.7))
+
+
+func _build_rays() -> void:
+	# God rays are computed once into a small texture instead of running a
+	# heavy per-pixel shader every frame.
+	var w := 160
+	var h := 90
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var ray := Color(1.0, 0.88, 0.62)
+	var cool := Color(0.55, 0.75, 1.0)
+	var intensity := 0.55
+	var widths := [0.042, 0.058, 0.036, 0.052, 0.04]
+	var centers := [0.12, 0.32, 0.52, 0.72, 0.92]
+	for y in h:
+		var v := (float(y) + 0.5) / float(h)
+		var fade: float = smoothstep(0.0, 0.18, v) * (1.0 - smoothstep(0.35, 1.15, v))
+		for x in w:
+			var u := (float(x) + 0.5) / float(w)
+			var sx: float = u - v * 0.55 + 1.0
+			var fx: float = sx - floorf(sx)
+			var band: float = 0.0
+			for i in 5:
+				var bw: float = widths[i]
+				var c: float = centers[i]
+				var d: float = absf(fx - c)
+				d = minf(d, absf(fx - c - 1.0))
+				d = minf(d, absf(fx - c + 1.0))
+				band += smoothstep(bw, 0.0, d)
+			band = clampf(band, 0.0, 1.0)
+			var dust: float = 0.75 + 0.25 * _ray_noise(u * 9.0, v * 6.0)
+			var flicker: float = 0.9 + 0.1 * sin(1.3 + u * 14.0)
+			var a: float = clampf(band * fade * dust * flicker * intensity, 0.0, 1.0)
+			var col: Color = ray.lerp(cool, smoothstep(0.25, 0.95, u))
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	var rays := TextureRect.new()
+	rays.texture = ImageTexture.create_from_image(img)
+	rays.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	rays.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rays.stretch_mode = TextureRect.STRETCH_SCALE
 	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rays.color = Color(1, 1, 1, 1)
-	var mat := ShaderMaterial.new()
-	mat.shader = GOD_RAYS_SHADER
-	mat.set_shader_parameter("intensity", 0.55)
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	rays.material = mat
 	add_child(rays)
 	rays.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_rays = rays
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_rays_t += delta
+	if _rays != null:
+		_rays.modulate.a = 0.86 + 0.14 * sin(_rays_t * 0.9)
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
 		return

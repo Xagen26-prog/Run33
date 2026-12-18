@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 1.8)
 	if _glow != null:
 		_glow.modulate.a = clampf(_pulse * 0.55 + _flash, 0.0, 1.0)
-	queue_redraw()
+	if Fx.near_view(self, 240.0):
+		queue_redraw()
 
 
 func _on_body_entered(body: Node2D) -> void:

@@ -62,6 +62,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not Fx.near_view(self, 240.0):
+		return
 	_t += delta
 	if kind == &"coin":
 		if not _taken:

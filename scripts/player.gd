@@ -62,7 +62,7 @@ var respawn_pos := Vector2.ZERO
 var visual: Node2D
 var _dust: CPUParticles2D
 var _magic: CPUParticles2D
-var _light: PointLight2D
+var _light: Sprite2D
 
 # Direct input tracking (touch, mouse, keyboard) so taps work on Android
 # without depending on mouse emulation or frame timing.
@@ -140,6 +140,8 @@ func _setup_particles() -> void:
 
 
 func _setup_light() -> void:
+	# Cheap additive glow sprite instead of PointLight2D:
+	# 2D lighting is too slow on phone GPUs.
 	var size := 96
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	for y in size:
@@ -147,13 +149,14 @@ func _setup_light() -> void:
 			var dx := (float(x) + 0.5) / float(size) * 2.0 - 1.0
 			var dy := (float(y) + 0.5) / float(size) * 2.0 - 1.0
 			var d := clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, d * d))
-	_light = PointLight2D.new()
+			img.set_pixel(x, y, Color(1, 1, 1, d * d * d))
+	_light = Sprite2D.new()
 	_light.texture = ImageTexture.create_from_image(img)
-	_light.texture_scale = 2.6
-	_light.color = Color(0.72, 1.0, 0.86)
-	_light.energy = 0.55
-	_light.blend_mode = Light2D.BLEND_MODE_ADD
+	_light.scale = Vector2(2.6, 2.6)
+	_light.modulate = Color(0.72, 1.0, 0.86, 0.5)
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_light.material = mat
 	_light.position = Vector2(0.0, -6.0)
 	add_child(_light)
 
@@ -508,5 +511,5 @@ func _update_visual() -> void:
 	if _magic != null:
 		_magic.emitting = gliding
 	if _light != null:
-		var target_energy := 0.9 if gliding else 0.55
-		_light.energy = lerpf(_light.energy, target_energy, 0.15)
+		var target_alpha := 0.8 if gliding else 0.5
+		_light.modulate.a = lerpf(_light.modulate.a, target_alpha, 0.15)

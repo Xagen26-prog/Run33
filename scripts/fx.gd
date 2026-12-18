@@ -70,6 +70,21 @@ static func burst(parent: Node, pos: Vector2, color: Color, count: int = 14, spe
 		)
 
 
+static func near_view(node: Node2D, margin: float = 400.0) -> bool:
+	## True when the node is close to the camera view (plus margin).
+	## Off-screen animated nodes skip queue_redraw() to save CPU.
+	if not node.is_inside_tree():
+		return false
+	var vp := node.get_viewport()
+	if vp == null:
+		return true
+	var cam := vp.get_camera_2d()
+	if cam == null:
+		return true
+	var c := cam.get_screen_center_position()
+	return absf(node.global_position.x - c.x) <= 640.0 + margin and absf(node.global_position.y - c.y) <= 360.0 + margin
+
+
 static func make_glow(color: Color, size: Vector2, intensity: float = 1.0, pulse_speed: float = 2.0, pulse_amount: float = 0.18) -> ColorRect:
 	var rect := ColorRect.new()
 	rect.size = size

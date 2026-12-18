@@ -28,7 +28,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
+	if Fx.near_view(self, 240.0):
+		queue_redraw()
 
 
 func _on_body_entered(body: Node2D) -> void:

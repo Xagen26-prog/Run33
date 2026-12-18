@@ -1,29 +1,12 @@
 class_name Torch
 extends Node2D
-## Wall torch with animated flame, additive glow, PointLight2D flicker,
+## Wall torch with animated flame, additive glow,
 ## ember sparks and smoke particles.
-
-static var _light_tex: ImageTexture
+## No PointLight2D: 2D lighting is too slow on phone GPUs.
 
 var _t := 0.0
 var _seed := 0.0
-var _light: PointLight2D
 var _glow: ColorRect
-
-
-static func _get_light_tex() -> ImageTexture:
-	if _light_tex != null:
-		return _light_tex
-	var size := 128
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	for y in size:
-		for x in size:
-			var dx := (float(x) + 0.5) / float(size) * 2.0 - 1.0
-			var dy := (float(y) + 0.5) / float(size) * 2.0 - 1.0
-			var d := clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0)
-			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, d * d * d))
-	_light_tex = ImageTexture.create_from_image(img)
-	return _light_tex
 
 
 func _ready() -> void:
@@ -31,17 +14,8 @@ func _ready() -> void:
 	_t = fposmod(global_position.x * 0.017, 10.0)
 	_seed = fposmod(global_position.x * 0.031, TAU)
 
-	_light = PointLight2D.new()
-	_light.texture = _get_light_tex()
-	_light.texture_scale = 2.1
-	_light.color = Color(1.0, 0.66, 0.38)
-	_light.energy = 1.15
-	_light.blend_mode = Light2D.BLEND_MODE_ADD
-	_light.position = Vector2(0.0, -12.0)
-	add_child(_light)
-
-	_glow = Fx.make_glow(Color(1.0, 0.55, 0.25), Vector2(170.0, 170.0), 0.5, 5.0, 0.25)
-	_glow.position = Vector2(-85.0, -85.0)
+	_glow = Fx.make_glow(Color(1.0, 0.55, 0.25), Vector2(220.0, 220.0), 0.55, 5.0, 0.25)
+	_glow.position = Vector2(-110.0, -110.0)
 	add_child(_glow)
 
 	# rising embers
@@ -91,9 +65,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _light != null:
-		_light.energy = 1.05 + 0.16 * sin(_t * 11.0) + 0.08 * sin(_t * 23.0 + 1.3)
-	queue_redraw()
+	if Fx.near_view(self, 200.0):
+		queue_redraw()
 
 
 func _draw() -> void:

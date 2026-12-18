@@ -76,7 +76,8 @@ func _process(delta: float) -> void:
 		if _defeat_t <= 0.0:
 			queue_free()
 			return
-	queue_redraw()
+	if Fx.near_view(self, 240.0):
+		queue_redraw()
 
 
 func _draw() -> void:
