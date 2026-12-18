@@ -99,13 +99,22 @@ shaders/
 - Звук: все эффекты (прыжок, отскок от стены, планирование, монета, камень, сундук, удар, победа и др.) генерируются при старте в `AudioStreamWAV`; при отсутствии аудиоустройства игра не падает.
 - Частицы: `CPUParticles2D` — пыль из-под ног, искры и дым факелов, вспышки сбора, обломки плит, магический шлейф.
 
-## Про APK (Android)
+## APK (Android)
 
-Готового APK в репозитории нет: в среде сборки нет Android SDK и шаблонов экспорта Godot. Проект готов к экспорту:
+Собранный APK лежит в `build/ElvenPrincess.apk` (папка `build/` исключена из git).
 
-1. Установите Android SDK + OpenJDK 17 и в редакторе Godot скачайте **Export Templates** (`Editor → Manage Export Templates`).
-2. `Project → Export → Add… → Android`, укажите свой keystore (для отладки можно сгенерировать в окне экспорта).
-3. Убедитесь, что в разделе Rendering указан `gl_compatibility` (уже задан в `project.godot`).
+- Пакет: `com.elvenprincess.runner`, версия `1.0` (код 1), название «Elven Princess».
+- Архитектура: `arm64-v8a` (современные телефоны Android 5.0+), минимум SDK 21, целевой SDK 34.
+- Подписан собственным релизным ключом (сгенерирован для сборки, в репозиторий не входит).
+- Запуск: скопируйте APK на телефон и установите (разрешите установку из неизвестных источников).
+
+Пересборка:
+
+1. Установите Android SDK (`platform-tools`, `build-tools;34.0.0`, `platforms;android-34`) и OpenJDK 17, в редакторе Godot 4.3 скачайте **Export Templates**.
+2. В настройках редактора укажите пути к Android SDK и JDK.
+3. `Project → Export → Add… → Android`, укажите свой keystore, включите только `arm64-v8a`.
 4. `Export Project` → получите `.apk`.
+
+В `project.godot` уже заданы `gl_compatibility` и `rendering/textures/vram_compression/import_etc2_astc=true` (обязательно для экспорта на Android).
 
 Ориентация: альбомная; управление тапом уже поддержано (эмуляция мыши из касания включена).
